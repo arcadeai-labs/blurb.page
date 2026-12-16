@@ -217,14 +217,12 @@ async function registerClient(origin: string) {
  * The client ID blurb.page signs in with on `origin`. Only the dev server on
  * a local origin can sign in: it registers a client through dynamic client
  * registration, kept in the database so restarts don't sign everyone out.
- * Public origins no longer serve a client metadata document, so Arcade has no
- * client to sign them in with.
+ * Public origins no longer serve a client metadata document, so they have no
+ * client ID (`null`), and Arcade sign-in isn't offered there.
  */
 export async function arcadeClientId(origin: string) {
   if (!isLocal(new URL(origin).hostname)) {
-    throw new Error(
-      `Signing in with Arcade on ${origin} is disabled: only the dev server (pnpm dev) on a local origin can sign in`,
-    )
+    return null
   }
 
   if (process.env.NODE_ENV === 'production') {
