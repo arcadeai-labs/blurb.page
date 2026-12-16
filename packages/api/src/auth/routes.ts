@@ -6,10 +6,7 @@ import { span } from '../trace'
 import {
   type ArcadeProvider,
   callbackPaths,
-  clientMetadata,
-  clientMetadataPath,
   loopbackCallbackPaths,
-  publicOrigin,
 } from './arcade'
 import {
   arcadeAccessToken,
@@ -52,15 +49,12 @@ export const requireUser = createMiddleware<AuthEnv>(async (c, next) => {
 const underApi = (path: string) => path.replace(/^\/api/, '')
 
 /**
- * Better Auth's endpoints and the Arcade client's metadata, served by the
- * API. Mounted at `/api` before {@link requireUser}, so they stay public.
+ * Better Auth's endpoints and the dev server's loopback callbacks, served by
+ * the API. Mounted at `/api` before {@link requireUser}, so they stay public.
  */
 export const authRoutes = new Hono()
   .on(['GET', 'POST'], `${underApi(authBasePath)}/*`, async (c) =>
     (await getAuth(c.req.raw)).handler(c.req.raw),
-  )
-  .get(underApi(clientMetadataPath), (c) =>
-    c.json(clientMetadata(publicOrigin(c.req.raw))),
   )
   .get(underApi(loopbackCallbackPaths.arcade), (c) =>
     finishOnPortless(c.req.url, 'arcade'),
