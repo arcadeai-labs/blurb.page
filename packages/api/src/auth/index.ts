@@ -84,19 +84,24 @@ async function createAuth(origin: string) {
     plugins: [
       genericOAuth({
         config: [
-          {
-            providerId: 'arcade',
-            name: 'Arcade',
-            clientId,
-            tokenEndpointAuth: { method: 'none' },
-            authorizationUrl: metadata.authorization_endpoint,
-            tokenUrl: metadata.token_endpoint,
-            scopes: arcadeScopes,
-            redirectURI: redirectUri(origin, 'arcade'),
-            getUserInfo: async (tokens) =>
-              tokens.accessToken ? arcadeUser(tokens.accessToken) : null,
-            overrideUserInfo: true,
-          },
+          // Public origins have no Arcade client, so they don't offer it.
+          ...(clientId
+            ? [
+                {
+                  providerId: 'arcade',
+                  name: 'Arcade',
+                  clientId,
+                  tokenEndpointAuth: { method: 'none' as const },
+                  authorizationUrl: metadata.authorization_endpoint,
+                  tokenUrl: metadata.token_endpoint,
+                  scopes: arcadeScopes,
+                  redirectURI: redirectUri(origin, 'arcade'),
+                  getUserInfo: async (tokens: { accessToken?: string }) =>
+                    tokens.accessToken ? arcadeUser(tokens.accessToken) : null,
+                  overrideUserInfo: true,
+                },
+              ]
+            : []),
           ...(identity
             ? [
                 {

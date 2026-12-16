@@ -52,9 +52,6 @@ export const loopbackCallbackPaths: Record<ArcadeProvider, string> = {
   'arcade-identity': '/api/arcade/identity-callback',
 }
 
-/** Serves the client metadata document an origin's client ID points at. */
-export const clientMetadataPath = '/api/arcade/client.json'
-
 /**
  * The identity provider's client, registered with Arcade (an OAuth2 client in
  * its Ory project, with these redirect URIs). Without one, users can't list
@@ -175,10 +172,9 @@ export function redirectUri(origin: string, provider: ArcadeProvider) {
   return `${origin}${callbackPaths[provider]}`
 }
 
-/** The client metadata document an origin's client ID points at. */
-export function clientMetadata(origin: string) {
+/** The client metadata blurb.page registers with on `origin`. */
+function clientMetadata(origin: string) {
   return {
-    client_id: `${origin}${clientMetadataPath}`,
     client_name: 'blurb.page',
     client_uri: origin,
     redirect_uris: [redirectUri(origin, 'arcade')],
@@ -200,7 +196,7 @@ const registrationSchema = z.object({ client_id: z.string() })
 /** Registers a client for `origin` through dynamic client registration. */
 async function registerClient(origin: string) {
   const { registration_endpoint } = await arcadeMetadata()
-  const { client_id: _, ...body } = clientMetadata(origin)
+  const body = clientMetadata(origin)
 
   const response = await fetch(registration_endpoint, {
     method: 'POST',
@@ -218,21 +214,19 @@ async function registerClient(origin: string) {
 }
 
 /**
- * The client ID blurb.page signs in with on `origin`. Public origins use a
- * Client ID Metadata Document: the ID is the URL of {@link clientMetadata},
- * which Arcade fetches, so nothing is registered. Arcade can't reach a dev
- * server, so local origins register a client instead, kept in the database
- * so restarts don't sign everyone out.
+ * The client ID blurb.page signs in with on `origin`. Only the dev server on
+ * a local origin can sign in: it registers a client through dynamic client
+ * registration, kept in the database so restarts don't sign everyone out.
+ * Public origins no longer serve a client metadata document, so they have no
+ * client ID (`null`), and Arcade sign-in isn't offered there.
  */
 export async function arcadeClientId(origin: string) {
   if (!isLocal(new URL(origin).hostname)) {
-    return clientMetadata(origin).client_id
+    return null
   }
 
   if (process.env.NODE_ENV === 'production') {
-    throw new Error(
-      `Signing in on ${origin} needs the dev server (pnpm dev): Arcade can't fetch a local origin's client metadata`,
-    )
+    throw new Error(`Signing in on ${origin} needs the dev server (pnpm dev)`)
   }
 
   const db = getDb()

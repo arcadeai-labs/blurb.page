@@ -56,9 +56,7 @@ that deployment. To set it up:
 2. Turn on **Automatically delete obsolete Neon branches**, so a preview branch
    is removed after its Git branch is deleted. The integration also points
    Production and Development's `DATABASE_URL` at the default branch.
-3. Set `BETTER_AUTH_SECRET` for the Preview environment in Vercel too. Arcade fetches each deployment's `/api/arcade/client.json` to
-   sign users in, so Vercel's Deployment Protection has to let that path
-   through (or be off for previews).
+3. Set `BETTER_AUTH_SECRET` for the Preview environment in Vercel too.
 
 `apps/frontend/vercel.json` runs `pnpm db:migrate` before the build on preview
 deployments only, so each branch gets the PR's migrations. Production is still
@@ -134,11 +132,11 @@ itself, needs a signed-in user, and so does `/mcp`:
   server for its own `/mcp` (Better Auth's MCP plugin), so a client registers
   itself, sends the user to `/login` and `/consent`, and then acts as them.
 
-Arcade's MCP OAuth server identifies blurb.page by a client ID per origin. On a
-public origin it's the URL of a client metadata document blurb.page serves
-(`/api/arcade/client.json`), which Arcade fetches. Arcade can't fetch a local
-one, so the dev server registers a client instead and keeps it in the
-`arcade_clients` table. Arcade only redirects over http to bare loopback hosts,
+Arcade's MCP OAuth server identifies blurb.page by a client ID per origin.
+blurb.page no longer serves a client metadata document, so signing in with
+Arcade only works on the dev server: it registers a client through dynamic
+client registration and keeps it in the `arcade_clients` table. Public origins
+can't sign in. Arcade only redirects over http to bare loopback hosts,
 so signing in on the portless `https://*.localhost` URL goes back through
 `http://127.0.0.1:$PORT`, which forwards to the portless URL.
 
